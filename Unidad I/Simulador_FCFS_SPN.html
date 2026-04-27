@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planificador de CPU — Lab 1</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --surface: #151820;
+      --surface2: #1c2030;
+      --border: #2a2f3d;
+      --border2: #363d52;
+      --text: #e8eaf2;
+      --text2: #8890a8;
+      --text3: #555d75;
+      --accent: #5b8dee;
+      --accent2: #3d6fd4;
+      --green: #4ec994;
+      --amber: #f5a623;
+      --red: #f05252;
+      --radius: 10px;
+      --radius-sm: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(91, 141, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(91, 141, 238, 0.03) 1px, transparent 1px);
+      background-size: 32px 32px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .layout {
+      position: relative;
+      z-index: 1;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 2.5rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-left h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+
+    .header-left p {
+      color: var(--text2);
+      font-size: 12px;
+    }
+
+    .algo-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+    }
+
+    .algo-badge .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+
+    .algo-badge span {
+      font-family: 'Syne', sans-serif;
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 14px;
+      letter-spacing: 0.05em;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .left-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface2);
+    }
+
+    .panel-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text2);
+    }
+
+    .panel-body {
+      padding: 16px;
+    }
+
+    label.field-label {
+      display: block;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text3);
+      margin-bottom: 5px;
+    }
+
+    input[type=text],
+    input[type=number],
+    select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      padding: 8px 10px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    input::placeholder {
+      color: var(--text3);
+    }
+
+    select option {
+      background: var(--surface2);
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .field-full {
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border2);
+      background: transparent;
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--surface2);
+      border-color: var(--text3);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent2);
+      border-color: var(--accent2);
+    }
+
+    .btn-ghost {
+      color: var(--text2);
+      font-size: 11px;
+      padding: 6px 10px;
+    }
+
+    .btn-ghost:hover {
+      color: var(--text);
+    }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 11px;
+    }
+
+    .btn-danger {
+      border-color: transparent;
+      color: var(--red);
+    }
+
+    .btn-danger:hover {
+      background: rgba(240, 82, 82, 0.1);
+      border-color: var(--red);
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .file-zone {
+      border: 1px dashed var(--border2);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 10px;
+    }
+
+    .file-zone:hover {
+      border-color: var(--accent);
+      background: rgba(91, 141, 238, 0.04);
+    }
+
+    .file-zone input {
+      display: none;
+    }
+
+    .file-zone p {
+      color: var(--text2);
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .file-zone .file-name {
+      color: var(--green);
+      font-size: 11px;
+      margin-top: 4px;
+    }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .speed-row label {
+      font-size: 11px;
+      color: var(--text3);
+      white-space: nowrap;
+    }
+
+    input[type=range] {
+      flex: 1;
+      -webkit-appearance: none;
+      height: 3px;
+      background: var(--border2);
+      border-radius: 2px;
+      outline: none;
+      border: none;
+      padding: 0;
+    }
+
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+
+    .proc-list {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .proc-list table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .proc-list th {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text3);
+      padding: 8px 10px;
+      text-align: left;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      font-weight: 500;
+    }
+
+    .proc-list td {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .proc-list tr:last-child td {
+      border-bottom: none;
+    }
+
+    .proc-list tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .proc-pid {
+      font-weight: 600;
+    }
+
+    .proc-empty {
+      text-align: center;
+      color: var(--text3);
+      padding: 20px;
+      font-size: 12px;
+    }
+
+    .gantt-container {
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .gantt-svg-wrap svg {
+      display: block;
+    }
+
+    .gantt-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 11px;
+      color: var(--text2);
+    }
+
+    .gantt-status .pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0.3
+      }
+    }
+
+    .gantt-status .pulse.done {
+      background: var(--accent);
+      box-shadow: 0 0 6px var(--accent);
+      animation: none;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric-card {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px 12px;
+      text-align: center;
+    }
+
+    .metric-val {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .metric-val.accent {
+      color: var(--accent);
+    }
+
+    .metric-val.green {
+      color: var(--green);
+    }
+
+    .metric-lbl {
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text3);
+    }
+
+    .res-table-wrap {
+      overflow-x: auto;
+    }
+
+    table.res-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .res-table th {
+      text-align: right;
+      padding: 8px 12px;
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text3);
+      border-bottom: 1px solid var(--border);
+      font-weight: 500;
+      background: var(--surface2);
+    }
+
+    .res-table th:first-child {
+      text-align: left;
+    }
+
+    .res-table td {
+      padding: 8px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .res-table td:first-child {
+      text-align: left;
+      font-weight: 600;
+    }
+
+    .res-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .res-table tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .res-table .avg-row td {
+      color: var(--text2);
+      border-top: 1px solid var(--border2);
+      font-style: italic;
+      background: var(--surface2);
+    }
+
+    .res-table .avg-row td:first-child {
+      font-weight: 500;
+    }
+
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--text2);
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+    }
+
+    .err-msg {
+      color: var(--red);
+      font-size: 11px;
+      margin-top: 6px;
+      display: none;
+    }
+
+    .tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-weight: 500;
+    }
+
+    .tag-info {
+      background: rgba(91, 141, 238, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(91, 141, 238, 0.3);
+    }
+
+    .tag-success {
+      background: rgba(78, 201, 148, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(78, 201, 148, 0.3);
+    }
+
+    .placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+      color: var(--text3);
+      gap: 8px;
+      text-align: center;
+    }
+
+    .placeholder .ico {
+      font-size: 28px;
+      opacity: 0.4;
+    }
+
+    .placeholder p {
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .hint-box {
+      background: rgba(91, 141, 238, 0.06);
+      border: 1px solid rgba(91, 141, 238, 0.2);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 11px;
+      color: var(--text2);
+      line-height: 1.8;
+      margin-top: 8px;
+    }
+
+    .hint-box code {
+      color: var(--accent);
+    }
+
+    @media (max-width: 780px) {
+      .main-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="layout">
+
+    <div class="header">
+      <div class="header-left">
+        <h1>Planificador de CPU</h1>
+        <p>Práctica de Laboratorio 1 &mdash; Sistemas Operativos &mdash; FCFS / SPN (no expulsivo)</p>
+      </div>
+      <div class="algo-badge">
+        <div class="dot"></div>
+        <span id="algoBadgeLabel">FCFS</span>
+      </div>
+    </div>
+
+    <div class="main-grid">
+
+      <div class="left-col">
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Configuración</span>
+          </div>
+          <div class="panel-body">
+            <div class="field-full">
+              <label class="field-label">Algoritmo de planificación</label>
+              <select id="algoSel" onchange="onAlgoChange()">
+                <option value="FCFS">FCFS — First Come First Served</option>
+                <option value="SPN">SPN — Shortest Process Next</option>
+              </select>
+            </div>
+            <div class="speed-row">
+              <label>Velocidad</label>
+              <input type="range" id="speedSlider" min="100" max="1500" value="700" step="100">
+              <label id="speedLabel" style="min-width:60px;text-align:right">700 ms</label>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Cargar desde archivo</span>
+            <span class="tag tag-info">CSV / TXT</span>
+          </div>
+          <div class="panel-body">
+            <label class="file-zone" id="fileZone" onclick="document.getElementById('fileIn').click()">
+              <input type="file" id="fileIn" accept=".csv,.txt" onchange="loadFile(event)">
+              <div style="font-size:20px;opacity:0.5">📂</div>
+              <p>Haz clic para seleccionar un archivo</p>
+              <div class="file-name" id="fileName" style="display:none"></div>
+            </label>
+            <div class="hint-box">
+              <strong style="color:var(--text2)">Formato aceptado</strong> (una línea por proceso):<br>
+              <code>PID, llegada, burst</code><br>
+              <code>P1, 0, 6</code><br>
+              <code>P2, 2, 3</code><br>
+              <span style="color:var(--text3)">Las líneas con # se ignoran (comentarios)</span>
+            </div>
+            <div class="err-msg" id="fileErr"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Agregar proceso</span>
+          </div>
+          <div class="panel-body">
+            <div class="field-row">
+              <div>
+                <label class="field-label">ID proceso</label>
+                <input type="text" id="pidIn" placeholder="P1" maxlength="6">
+              </div>
+              <div>
+                <label class="field-label">T. llegada</label>
+                <input type="number" id="arrIn" placeholder="0" min="0" value="0">
+              </div>
+            </div>
+            <div class="field-full">
+              <label class="field-label">Ráfaga (burst time)</label>
+              <input type="number" id="burstIn" placeholder="ej. 5" min="1">
+            </div>
+            <div class="err-msg" id="procErr"></div>
+            <div class="btn-row">
+              <button class="btn" onclick="addProcess()">+ Agregar</button>
+              <button class="btn btn-ghost" onclick="loadExample()">Cargar ejemplo</button>
+            </div>
+
+            <div class="proc-list" id="procList">
+              <div class="proc-empty" id="emptyMsg">Sin procesos. Agrega uno o carga un archivo.</div>
+              <table id="procTable" style="display:none">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Llegada</th>
+                    <th>Burst</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="procBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary" id="simBtn" onclick="startSim()">▶ Simular</button>
+          <button class="btn" onclick="resetAll()">↺ Reiniciar</button>
+        </div>
+
+      </div>
+
+      <div class="right-col">
+
+        <div class="panel" id="ganttPanel">
+          <div class="panel-header">
+            <span class="panel-title">Diagrama de Gantt</span>
+            <span class="tag tag-success" id="ganttAlgoTag">—</span>
+          </div>
+          <div class="panel-body">
+            <div id="ganttPlaceholder" class="placeholder">
+              <div class="ico">⬜</div>
+              <p>El diagrama de Gantt aparecerá aquí<br>cuando inicies la simulación.</p>
+            </div>
+            <div id="ganttContent" style="display:none">
+              <div class="gantt-container">
+                <div class="gantt-svg-wrap" id="ganttSvgWrap"></div>
+              </div>
+              <div class="legend" id="ganttLegend"></div>
+              <div class="gantt-status" id="ganttStatus">
+                <div class="pulse" id="statusPulse"></div>
+                <span id="statusText">Iniciando...</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel" id="resultsPanel" style="display:none">
+          <div class="panel-header">
+            <span class="panel-title">Resultados &amp; Métricas</span>
+          </div>
+          <div class="panel-body">
+            <div class="metrics-grid" id="metricsGrid"></div>
+            <div class="res-table-wrap">
+              <table class="res-table">
+                <thead>
+                  <tr>
+                    <th>Proceso</th>
+                    <th>Llegada</th>
+                    <th>Burst</th>
+                    <th>Inicio</th>
+                    <th>Fin</th>
+                    <th>T. Espera</th>
+                    <th>T. Retorno</th>
+                  </tr>
+                </thead>
+                <tbody id="resBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+
+    let processes = [];
+    let animTimer = null;
+
+    const PALETTE = [
+      '#5b8dee', '#4ec994', '#f5a623', '#f05252', '#a78bfa',
+      '#38bdf8', '#fb923c', '#34d399', '#e879f9', '#facc15'
+    ];
+
+    const $ = id => document.getElementById(id);
+    const pidColor = idx => PALETTE[idx % PALETTE.length];
+    const showErr = (id, msg) => { const el = $(id); el.style.display = msg ? 'block' : 'none'; el.textContent = msg; };
+
+    function onAlgoChange() {
+      const v = $('algoSel').value;
+      $('algoBadgeLabel').textContent = v;
+    }
+
+    $('speedSlider').addEventListener('input', () => {
+      $('speedLabel').textContent = $('speedSlider').value + ' ms';
+    });
+
+    function addProcess() {
+      showErr('procErr', '');
+      const pid = $('pidIn').value.trim() || ('P' + (processes.length + 1));
+      const arrival = parseInt($('arrIn').value) || 0;
+      const burst = parseInt($('burstIn').value);
+      if (!burst || burst < 1) { showErr('procErr', 'La ráfaga debe ser un número ≥ 1.'); return; }
+      if (arrival < 0) { showErr('procErr', 'El tiempo de llegada no puede ser negativo.'); return; }
+      if (processes.find(p => p.pid === pid)) { showErr('procErr', 'ID duplicado: ' + pid); return; }
+      processes.push({ pid, arrival, burst });
+      $('pidIn').value = 'P' + (processes.length + 1);
+      $('arrIn').value = '0';
+      $('burstIn').value = '';
+      renderTable();
+    }
+
+    function removeProcess(idx) {
+      processes.splice(idx, 1);
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = $('procBody');
+      const table = $('procTable');
+      const empty = $('emptyMsg');
+      if (processes.length === 0) {
+        table.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+      }
+      table.style.display = 'table';
+      empty.style.display = 'none';
+      tbody.innerHTML = processes.map((p, i) => `
+    <tr>
+      <td class="proc-pid" style="color:${pidColor(i)}">${p.pid}</td>
+      <td>${p.arrival}</td>
+      <td>${p.burst}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="removeProcess(${i})">✕</button></td>
+    </tr>`).join('');
+    }
+
+    function loadExample() {
+      processes = [
+        { pid: 'P1', arrival: 0, burst: 6 },
+        { pid: 'P2', arrival: 2, burst: 3 },
+        { pid: 'P3', arrival: 4, burst: 8 },
+        { pid: 'P4', arrival: 5, burst: 2 },
+        { pid: 'P5', arrival: 6, burst: 4 },
+      ];
+      renderTable();
+      $('pidIn').value = 'P' + (processes.length + 1);
+      showErr('procErr', '');
+    }
+
+    function loadFile(e) {
+      showErr('fileErr', '');
+      const file = e.target.files[0];
+      if (!file) return;
+      $('fileName').textContent = file.name;
+      $('fileName').style.display = 'block';
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const lines = ev.target.result.split(/\r?\n/)
+          .map(l => l.trim())
+          .filter(l => l && !l.startsWith('#'));
+        if (lines.length === 0) { showErr('fileErr', 'El archivo está vacío.'); return; }
+        const parsed = [];
+        for (const line of lines) {
+          const parts = line.split(/[,;\t]+/).map(s => s.trim());
+          if (parts.length < 2) { showErr('fileErr', 'Línea inválida: ' + line); return; }
+          const pid = parts[0];
+          let arrival, burst;
+          if (parts.length === 2) {
+            arrival = 0;
+            burst = parseInt(parts[1]);
+          } else {
+            arrival = parseInt(parts[1]);
+            burst = parseInt(parts[2]);
+          }
+          if (isNaN(arrival) || isNaN(burst) || burst < 1) {
+            showErr('fileErr', 'Datos inválidos en: ' + line); return;
+          }
+          if (arrival < 0) { showErr('fileErr', 'Llegada negativa en: ' + line); return; }
+          if (parsed.find(p => p.pid === pid)) { showErr('fileErr', 'ID duplicado: ' + pid); return; }
+          parsed.push({ pid, arrival, burst });
+        }
+        processes = parsed;
+        renderTable();
+        $('pidIn').value = 'P' + (processes.length + 1);
+      };
+      reader.readAsText(file);
+    }
+
+    function scheduleFCFS(procs) {
+      const sorted = [...procs].sort((a, b) => a.arrival - b.arrival || a.pid.localeCompare(b.pid));
+      const gantt = [], results = [];
+      let t = 0;
+      for (const p of sorted) {
+        if (t < p.arrival) t = p.arrival;
+        const start = t, end = t + p.burst;
+        gantt.push({ pid: p.pid, start, end });
+        results.push({ ...p, start, end, wait: start - p.arrival, turnaround: end - p.arrival });
+        t = end;
+      }
+      return { gantt, results };
+    }
+
+    function scheduleSPN(procs) {
+      const queue = procs.map(p => ({ ...p, _done: false }));
+      const gantt = [], resMap = {};
+      let t = 0, done = 0;
+      while (done < procs.length) {
+        const avail = queue.filter(p => p.arrival <= t && !p._done);
+        if (avail.length === 0) {
+          const nxt = queue.filter(p => !p._done).sort((a, b) => a.arrival - b.arrival)[0];
+          if (nxt) t = nxt.arrival; else break;
+          continue;
+        }
+        avail.sort((a, b) => a.burst - b.burst || a.arrival - b.arrival);
+        const p = avail[0];
+        const start = t, end = t + p.burst;
+        gantt.push({ pid: p.pid, start, end });
+        resMap[p.pid] = { ...p, start, end, wait: start - p.arrival, turnaround: end - p.arrival };
+        p._done = true; t = end; done++;
+      }
+      return { gantt, results: procs.map(p => resMap[p.pid]) };
+    }
+
+    function buildGanttSVG(gantt, upTo, maxTime) {
+      const W = 640, labelW = 0, barH = 34, tickH = 22, padX = 10, padY = 8;
+      const timeW = W - padX * 2;
+      const scale = timeW / maxTime;
+      const svgH = padY + barH + tickH + padY;
+
+      let s = `<svg width="${W}" height="${svgH}" viewBox="0 0 ${W} ${svgH}" xmlns="http://www.w3.org/2000/svg">`;
+
+      s += `<rect x="${padX}" y="${padY}" width="${timeW}" height="${barH}" fill="#1c2030" rx="4"/>`;
+
+      for (let i = 0; i < gantt.length; i++) {
+        const g = gantt[i];
+        if (g.start >= upTo) break;
+        const x = padX + g.start * scale;
+        const clampEnd = Math.min(g.end, upTo);
+        const w = Math.max(0, (clampEnd - g.start) * scale);
+        const col = pidColor(gantt.findIndex(x => x.pid === g.pid));
+        s += `<rect x="${x}" y="${padY}" width="${w}" height="${barH}" fill="${col}" opacity="0.88" rx="3"/>`;
+        if (w > 22) {
+          const cx = x + w / 2;
+          s += `<text x="${cx}" y="${padY + barH / 2 + 5}" text-anchor="middle" font-size="12" font-weight="600" fill="#fff" font-family="'JetBrains Mono',monospace">${g.pid}</text>`;
+        }
+        s += `<text x="${x + 2}" y="${padY + barH + 14}" font-size="10" fill="#555d75" font-family="monospace">${g.start}</text>`;
+      }
+      if (upTo >= maxTime) {
+        const ex = padX + maxTime * scale;
+        s += `<text x="${ex - 2}" y="${padY + barH + 14}" text-anchor="end" font-size="10" fill="#555d75" font-family="monospace">${maxTime}</text>`;
+      }
+
+      const step = maxTime <= 15 ? 1 : maxTime <= 40 ? 5 : 10;
+      for (let t = 0; t <= maxTime; t += step) {
+        const tx = padX + t * scale;
+        s += `<line x1="${tx}" y1="${padY + barH}" x2="${tx}" y2="${padY + barH + 5}" stroke="#2a2f3d" stroke-width="1"/>`;
+      }
+
+      if (upTo < maxTime) {
+        const cx = padX + upTo * scale;
+        s += `<line x1="${cx}" y1="${padY}" x2="${cx}" y2="${padY + barH}" stroke="#f05252" stroke-width="1.5" stroke-dasharray="4,3" opacity="0.8"/>`;
+      }
+
+      s += '</svg>';
+      return s;
+    }
+
+    function startSim() {
+      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+      showErr('procErr', '');
+      if (processes.length === 0) { showErr('procErr', 'Agrega al menos un proceso antes de simular.'); return; }
+
+      const algo = $('algoSel').value;
+      $('ganttAlgoTag').textContent = algo;
+      $('ganttPlaceholder').style.display = 'none';
+      $('ganttContent').style.display = 'block';
+      $('resultsPanel').style.display = 'none';
+      $('statusPulse').className = 'pulse';
+
+      const { gantt, results } = algo === 'FCFS' ? scheduleFCFS(processes) : scheduleSPN(processes);
+      const maxTime = gantt[gantt.length - 1].end;
+
+      const seen = {};
+      gantt.forEach(g => { if (!seen[g.pid]) seen[g.pid] = pidColor(gantt.findIndex(x => x.pid === g.pid)); });
+      $('ganttLegend').innerHTML = Object.entries(seen).map(([pid, col]) =>
+        `<div class="legend-item"><div class="legend-dot" style="background:${col}"></div>${pid}</div>`
+      ).join('');
+
+      // Animate
+      const speed = parseInt($('speedSlider').value);
+      let step = 0;
+      const checkpoints = gantt.map(g => g.end);
+
+      function tick() {
+        const upTo = step < checkpoints.length ? checkpoints[step] : maxTime;
+        $('ganttSvgWrap').innerHTML = buildGanttSVG(gantt, upTo, maxTime);
+        const isDone = step >= checkpoints.length - 1;
+        $('statusText').textContent = isDone
+          ? `Completado — ${gantt.length} proceso(s) — duración total: t=${maxTime}`
+          : `Ejecutando: ${gantt[step].pid}  (t=${gantt[step].start} → ${gantt[step].end})`;
+        if (isDone) {
+          $('statusPulse').className = 'pulse done';
+          showResults(results);
+        } else {
+          step++;
+          animTimer = setTimeout(tick, speed);
+        }
+      }
+      tick();
+    }
+
+    function showResults(results) {
+      $('resultsPanel').style.display = 'block';
+      const avgWait = results.reduce((s, r) => s + r.wait, 0) / results.length;
+      const avgTA = results.reduce((s, r) => s + r.turnaround, 0) / results.length;
+      const maxWait = Math.max(...results.map(r => r.wait));
+      const maxTA = Math.max(...results.map(r => r.turnaround));
+      const throughput = (results.length / results[results.length - 1].end).toFixed(3);
+
+      $('metricsGrid').innerHTML = `
+    <div class="metric-card">
+      <div class="metric-val accent">${avgWait.toFixed(2)}</div>
+      <div class="metric-lbl">Espera promedio</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val accent">${avgTA.toFixed(2)}</div>
+      <div class="metric-lbl">Retorno promedio</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val">${maxWait}</div>
+      <div class="metric-lbl">Máx. espera</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-val">${maxTA}</div>
+      <div class="metric-lbl">Máx. retorno</div>
+    </div>
+  `;
+
+      const pidColorMap = {};
+      results.forEach((r, i) => pidColorMap[r.pid] = pidColor(i));
+
+      const rows = results.map(r => `
+    <tr>
+      <td style="color:${pidColorMap[r.pid]}">${r.pid}</td>
+      <td>${r.arrival}</td>
+      <td>${r.burst}</td>
+      <td>${r.start}</td>
+      <td>${r.end}</td>
+      <td>${r.wait}</td>
+      <td>${r.turnaround}</td>
+    </tr>`).join('');
+
+      const avgRow = `
+    <tr class="avg-row">
+      <td>Promedio</td>
+      <td>—</td><td>—</td><td>—</td><td>—</td>
+      <td>${avgWait.toFixed(2)}</td>
+      <td>${avgTA.toFixed(2)}</td>
+    </tr>`;
+
+      $('resBody').innerHTML = rows + avgRow;
+    }
+
+    function resetAll() {
+      if (animTimer) { clearTimeout(animTimer); animTimer = null; }
+      processes = [];
+      renderTable();
+      $('ganttPlaceholder').style.display = 'flex';
+      $('ganttContent').style.display = 'none';
+      $('resultsPanel').style.display = 'none';
+      $('pidIn').value = 'P1';
+      $('arrIn').value = '0';
+      $('burstIn').value = '';
+      $('fileName').style.display = 'none';
+      $('fileName').textContent = '';
+      $('fileIn').value = '';
+      showErr('procErr', '');
+      showErr('fileErr', '');
+    }
+
+    // Init
+    renderTable();
+  </script>
+</body>
+
+</html>
